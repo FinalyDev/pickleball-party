@@ -14,6 +14,7 @@ Security comes from Firebase rules, not from hiding pages: only your Gmail can c
 | File | What it is |
 | --- | --- |
 | `index.html` | The whole site |
+| `banner.jpg`, `banner-thumb.jpg` | The party banner, pinned as the first photo |
 | `firebase-config.js` | Settings for the `pickleball-party-dd624` Firebase project (already filled in) |
 
 ## Firebase (done)
@@ -50,6 +51,7 @@ Project `pickleball-party-dd624` is set up: Google sign-in is on, `finalydev.git
 ## Photos
 
 - The **Photos** tab lets anyone signed up for the party (and you) tap **Take a photo**. The picture goes straight into a shared gallery, with no separate upload step. **Add from your phone** adds pictures already on their phone.
+- The party banner (`banner.jpg`) is always pinned as the first photo. Nobody can delete it; to change it, replace `banner.jpg` and `banner-thumb.jpg` in this repo.
 - The newest 6 photos also show in a **Party photos** section on the Event page and Leaderboard as soon as they're added.
 - Only you and people signed up for the party can see the photos. People can delete their own, and you can delete any.
 - Photos are shrunk on the phone before they're saved, so they stay within Firebase's free plan. Turn the tab off anytime with **Photos tab** in Setup.

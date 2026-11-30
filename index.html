@@ -635,7 +635,10 @@ function swapPick(pos){
 /* ---------- photos ---------- */
 // Photos are shrunk on the phone and stored in Firestore: a small thumbnail for the grid,
 // and the full picture (loaded only when someone opens it).
-const ph={key:null,un:null,list:[],status:'off',queue:0,done:0,open:null,full:{}};
+const ph={key:null,un:null,list:[],status:'off',queue:0,done:0,open:null,full:{banner:'banner.jpg'}};
+// The party banner is always the first photo.
+const BANNER={id:'banner',uid:'',name:'Eddie’s Pickleball Party',thumb:'banner-thumb.jpg',pinned:true};
+const shown=()=>[BANNER,...ph.list];
 function canPhoto(){return !!(user&&(isAdmin||myReg))}
 function ensurePhotos(){
   const k=(cloud()&&S.event.photosOn&&canPhoto()&&BE.watchPhotos)?user.uid:null;
@@ -682,22 +685,22 @@ async function openPhoto(id){
 function renderLightbox(){
   let el=document.getElementById('lightbox');
   if(!ph.open){if(el)el.remove();document.body.style.overflow='';return}
-  const i=ph.list.findIndex(x=>x.id===ph.open),x=ph.list[i];if(!x){ph.open=null;return renderLightbox()}
-  const img=ph.full[x.id]||x.thumb,mine=user&&x.uid===user.uid;
+  const L=shown(),i=L.findIndex(x=>x.id===ph.open),x=L[i];if(!x){ph.open=null;return renderLightbox()}
+  const img=ph.full[x.id]||x.thumb,mine=!x.pinned&&user&&x.uid===user.uid;
   if(!el){el=document.createElement('div');el.id='lightbox';el.className='lightbox';el.setAttribute('role','dialog');el.setAttribute('aria-label','Photo');document.body.appendChild(el);document.body.style.overflow='hidden'}
   el.innerHTML=`<div class="lbimg" data-action="lbClose"><img src="${img}" alt="Photo from ${esc(x.name)}"></div>
     <div class="lbbar"><span><b>${esc(x.name)}</b>${x.at?' · '+new Date(x.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''}${ph.full[x.id]===undefined?' · loading…':''}</span>
-    ${i>0?'<button class="btn small" data-action="lbPrev" aria-label="Newer photo">‹</button>':''}${i<ph.list.length-1?'<button class="btn small" data-action="lbNext" aria-label="Older photo">›</button>':''}
-    ${ph.full[x.id]?`<a class="btn small" href="${ph.full[x.id]}" download="pickleball-${esc(x.id)}.jpg">Save</a>`:''}
-    ${mine||isAdmin?`<button class="btn small danger" data-action="lbDel">Delete</button>`:''}
+    ${i>0?'<button class="btn small" data-action="lbPrev" aria-label="Newer photo">‹</button>':''}${i<L.length-1?'<button class="btn small" data-action="lbNext" aria-label="Older photo">›</button>':''}
+    ${ph.full[x.id]?`<a class="btn small" href="${ph.full[x.id]}" download="${x.pinned?'eddies-pickleball-party':'pickleball-'+esc(x.id)}.jpg">Save</a>`:''}
+    ${!x.pinned&&(mine||isAdmin)?`<button class="btn small danger" data-action="lbDel">Delete</button>`:''}
     <button class="btn small" data-action="lbClose">Close</button></div>`;
 }
 // Newest party photos, shown on the Event page and Leaderboard once people start adding them.
 function photoStrip(){
   const all=albumUrl()?`<a class="btn" href="${esc(albumUrl())}" target="_blank" rel="noopener">Shared album</a>`:'';
-  if(!S.event.photosOn||!canPhoto()||ph.status!=='ok'||!ph.list.length)return albumCard();
-  const n=ph.list.length,show=ph.list.slice(0,6);
-  return `<section class="card"><div class="spread" style="margin-bottom:10px"><h2 style="margin:0">Party photos</h2><span class="muted" style="font-size:13px">${n} photo${n===1?'':'s'}</span></div><div class="pgrid">${show.map(x=>`<button data-action="openPhoto" data-id="${esc(x.id)}" aria-label="Photo from ${esc(x.name)}"><img src="${x.thumb}" alt="" loading="lazy"></button>`).join('')}</div><div class="row" style="margin-top:12px"><button class="btn primary" data-tab="photos">${n>6?'See all photos':'Add a photo'}</button>${all}</div></section>`;
+  if(!S.event.photosOn||!canPhoto()||ph.status!=='ok')return albumCard();
+  const n=ph.list.length,show=shown().slice(0,6);
+  return `<section class="card"><div class="spread" style="margin-bottom:10px"><h2 style="margin:0">Party photos</h2><span class="muted" style="font-size:13px">${n?`${n} photo${n===1?'':'s'}`:'Add the first one!'}</span></div><div class="pgrid">${show.map(x=>`<button data-action="openPhoto" data-id="${esc(x.id)}" aria-label="Photo from ${esc(x.name)}"><img src="${x.thumb}" alt="" loading="lazy"></button>`).join('')}</div><div class="row" style="margin-top:12px"><button class="btn primary" data-tab="photos">${n>5?'See all photos':'Add a photo'}</button>${all}</div></section>`;
 }
 function vPhotos(){
   const album=albumUrl()?`<a class="btn" href="${esc(albumUrl())}" target="_blank" rel="noopener">Shared album</a>`:'';
@@ -708,7 +711,7 @@ function vPhotos(){
   const busy=ph.queue?`<p class="muted" style="margin:10px 0 0">Adding photo ${Math.min(ph.done+1,ph.queue)} of ${ph.queue}…</p>`:'';
   const head=`<section class="card phead"><h2 style="margin:0">Photos</h2><p class="muted" style="margin:4px 0 0">Take a picture and it goes straight into the party album for everyone here.</p>
     <div class="row"><label class="btn primary filebtn">Take a photo<input type="file" accept="image/*" capture="environment" data-photo-input aria-label="Take a photo"></label><label class="btn filebtn">Add from your phone<input type="file" accept="image/*" multiple data-photo-input aria-label="Add photos from your phone"></label>${album}</div>${busy}</section>`;
-  const grid=ph.status==='loading'?'<section class="card empty">Loading…</section>':ph.list.length?`<section class="card"><div class="pgrid">${ph.queue?Array.from({length:ph.queue-ph.done},()=>'<div class="up">Adding…</div>').join(''):''}${ph.list.map(x=>`<button data-action="openPhoto" data-id="${esc(x.id)}" aria-label="Photo from ${esc(x.name)}"><img src="${x.thumb}" alt="" loading="lazy"></button>`).join('')}</div><p class="muted" style="margin:10px 0 0;font-size:13px">${ph.list.length} photo${ph.list.length===1?'':'s'} · only people signed up for the party can see these</p></section>`:'<section class="card empty">No photos yet. Be the first!</section>';
+  const grid=ph.status==='loading'?'<section class="card empty">Loading…</section>':`<section class="card"><div class="pgrid">${ph.queue?Array.from({length:ph.queue-ph.done},()=>'<div class="up">Adding…</div>').join(''):''}${shown().map(x=>`<button data-action="openPhoto" data-id="${esc(x.id)}" aria-label="Photo from ${esc(x.name)}"><img src="${x.thumb}" alt="" loading="lazy"></button>`).join('')}</div><p class="muted" style="margin:10px 0 0;font-size:13px">${ph.list.length} photo${ph.list.length===1?'':'s'} · only people signed up for the party can see these</p></section>`;
   return head+grid;
 }
 
@@ -1018,7 +1021,7 @@ document.addEventListener('click',async e=>{
     case 'cancelReg':if(!confirm('Cancel your registration?'))return;try{await BE.deleteMyReg(user.uid);Promise.resolve(BE.setMyBringing(user.uid,{item:''})).catch(()=>{});ui.form=null;toast('Registration cancelled')}catch(err){toast('Could not cancel: '+(err.code||err.message))}return;
     case 'openPhoto':openPhoto(id);return;
     case 'lbClose':if(e.target.closest('img'))return;ph.open=null;renderLightbox();return;
-    case 'lbPrev':case 'lbNext':{const i=ph.list.findIndex(x=>x.id===ph.open),j=i+(act==='lbNext'?1:-1);if(ph.list[j])openPhoto(ph.list[j].id);return}
+    case 'lbPrev':case 'lbNext':{const L=shown(),i=L.findIndex(x=>x.id===ph.open),j=i+(act==='lbNext'?1:-1);if(L[j])openPhoto(L[j].id);return}
     case 'lbDel':{const x=ph.list.find(y=>y.id===ph.open);if(!x||!confirm('Delete this photo for everyone?'))return;try{await BE.deletePhoto(x.id);ph.open=null;renderLightbox();toast('Photo deleted')}catch(err){toast('Could not delete it')}return}
     case 'sendScore':{
       const r=S.rounds[+a.dataset.ri],g=r&&r.games[+a.dataset.gi];if(!r||!g||!user)return;
