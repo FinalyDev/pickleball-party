@@ -363,7 +363,7 @@ const ICONS = {
 };
 const SAMPLE = ['Eddie + Jess','Marco + Lina','Sam + Priya','Dave + Kim','Tony + Grace','Ben + Chloe','Ray','Mia','Josh','Ana'];
 
-function blank(){return {event:{name:'Pickleball Party',date:'',time:'',start:'16:00',end:'19:45',location:'Build Pickleball, Chino Hills',address:'16333 Fairfield Ranch Rd, Chino Hills, CA 91709',directions:'Build Pickleball is inside the Big League Dreams sports park. Park in the Big League Dreams lot.',selfScore:true,photosOn:true,minSit:0,album:'',notes:'Pizza provided. Kids welcome in the kids’ zone.',courts:4,minutes:15,rounds:7,sitKids:true,regOpen:true,published:false,chatOn:true,finished:false,prizes:{first:'Trophy + prize',second:'Prize',third:'Prize'}},players:[],rounds:[],bringing:[],chatEpoch:'main'}}
+function blank(){return {event:{name:'Pickleball Party',date:'',time:'',start:'16:00',end:'19:45',location:'Build Pickleball, Chino Hills',address:'16333 Fairfield Ranch Rd, Chino Hills, CA 91709',directions:'Build Pickleball is inside the Big League Dreams sports park. Park in the Big League Dreams lot.',selfScore:true,photosOn:true,minSit:0,album:'',notes:'Pizza provided. Kids welcome in the kids’ zone.',courts:4,minutes:15,rounds:7,sitKids:true,regOpen:true,published:false,finished:false,prizes:{first:'Trophy + prize',second:'Prize',third:'Prize'}},players:[],rounds:[],bringing:[]}}
 function normalize(d){
   const b=blank();d=Object.assign(b,d||{});
   d.event=Object.assign(blank().event,d.event||{});
@@ -374,7 +374,7 @@ function normalize(d){
   if(!Array.isArray(d.players))d.players=[];
   if(!Array.isArray(d.rounds))d.rounds=[];
   if(!Array.isArray(d.bringing))d.bringing=[];
-  if(!d.chatEpoch)d.chatEpoch='main';
+  delete d.chatEpoch;delete d.event.chatOn;
   return d;
 }
 
@@ -485,7 +485,7 @@ function save(now){
   if(!isAdmin||!BE)return;
   dirty=true;clearTimeout(saveTimer);pendingSave=null;
   const go=()=>{const json=JSON.stringify(S);lastSent=json;dirty=false;
-    Promise.resolve(BE.saveState(json,{regOpen:!!S.event.regOpen,chatOn:false,chatEpoch:S.chatEpoch})).catch(e=>{console.error(e);toast('Save failed: '+(e.code||e.message||'check your connection'))})};
+    Promise.resolve(BE.saveState(json,{regOpen:!!S.event.regOpen})).catch(e=>{console.error(e);toast('Save failed: '+(e.code||e.message||'check your connection'))})};
   if(now)go();else{pendingSave=go;saveTimer=setTimeout(()=>{pendingSave=null;go()},350)}
 }
 function flushSave(){if(pendingSave){clearTimeout(saveTimer);const g=pendingSave;pendingSave=null;g()}}
@@ -1172,7 +1172,7 @@ async function firebaseBackend(cfg){
     signOut(){return A.signOut(auth)},
     async checkAdmin(){try{await F.getDoc(F.doc(db,'admin','check'));return true}catch(e){return false}},
     watchState(cb){return F.onSnapshot(stateRef,s=>cb(s.exists()?s.data().json:null),e=>{console.error(e);toast('Could not load the event')})},
-    saveState(json,m){m=m||{};return F.setDoc(stateRef,{json,regOpen:!!m.regOpen,chatOn:!!m.chatOn,chatEpoch:String(m.chatEpoch||'main'),updatedAt:F.serverTimestamp()})},
+    saveState(json,m){m=m||{};return F.setDoc(stateRef,{json,regOpen:!!m.regOpen,updatedAt:F.serverTimestamp()})},
     watchMyReg(id,cb){return F.onSnapshot(F.doc(db,'registrations',id),s=>cb(s.exists()?s.data():null),()=>cb(null))},
     saveMyReg(id,data,isNew){
       const extra=isNew?{paid:false,createdAt:F.serverTimestamp()}:{};
