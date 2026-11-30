@@ -47,6 +47,12 @@ Project `pickleball-party-dd624` is set up: Google sign-in is on, `finalydev.git
 - 16 players fills 4 courts, 12 fills 3. With 13–15, 1–3 people sit out each round.
 - The leaderboard ranks by total points scored, then wins, then point difference. With 13–15 players, some people sit out one more round than others, which costs them a game's worth of points.
 
+## Photos
+
+- The **Photos** tab lets anyone signed up for the party (and you) tap **Take a photo**. The picture goes straight into a shared gallery, with no separate upload step. **Add from your phone** adds pictures already on their phone.
+- Only you and people signed up for the party can see the photos. People can delete their own, and you can delete any.
+- Photos are shrunk on the phone before they're saved, so they stay within Firebase's free plan. Turn the tab off anytime with **Photos tab** in Setup.
+
 ## Good to know
 
 - Players can edit or cancel their own registration anytime, even after you close registration.

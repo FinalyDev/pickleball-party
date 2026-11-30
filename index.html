@@ -259,6 +259,24 @@ footer{max-width:1100px;margin:0 auto;padding:4px 16px 28px;color:var(--muted);f
 .nbadge{position:absolute;top:-6px;right:-10px;background:var(--danger);color:#fff;font-style:normal;font-size:10.5px;font-weight:700;min-width:17px;height:17px;border-radius:9px;display:grid;place-items:center;padding:0 4px}
 #nav .nbadge{position:static;display:inline-grid;margin-left:6px;vertical-align:middle}
 
+/* photos */
+.phead .row{margin-top:12px}
+.filebtn{position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+@media (min-width:700px){.pgrid{grid-template-columns:repeat(5,1fr)}}
+.pgrid button{padding:0;border:0;background:var(--surface-2);aspect-ratio:1;overflow:hidden;border-radius:8px;cursor:pointer;max-width:100%}
+.pgrid img{width:100%;height:100%;object-fit:cover;display:block}
+.pgrid .up{display:grid;place-items:center;font-size:12px;color:var(--muted);aspect-ratio:1;border-radius:8px;background:var(--surface-2)}
+.lightbox{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.lightbox .lbimg{flex:1;min-height:0;display:grid;place-items:center;padding:8px}
+.lightbox .lbimg img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
+.lightbox .lbbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px max(14px,env(safe-area-inset-left));color:#fff}
+.lightbox .lbbar span{flex:1 1 140px;font-size:14px}
+.lightbox .btn{background:rgba(255,255,255,.14);color:#fff;border-color:transparent}
+.lightbox a.btn{color:#fff}
+.lightbox .btn.danger{background:#b3261e}
+
 /* rotating partners */
 .bringlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .bringlist li{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;background:var(--surface-2);border-radius:10px}
@@ -331,21 +349,21 @@ a.btn.primary{color:var(--brand-ink)}
 <script type="module">
 'use strict';
 const KEY = 'pickleball-party-v1';
-const TAB_LABELS = {setup:'Setup',players:'Players',play:'Play',board:'Leaderboard',register:'Event',mine:'My games',live:'Now playing',rules:'Rules'};
-const BN_LABELS = {register:'Event',mine:'My games',live:'Courts',board:'Ranks',rules:'Rules'};
-const ADMIN_TABS = ['setup','players','play','board','register','rules'];
+const TAB_LABELS = {setup:'Setup',players:'Players',play:'Play',board:'Leaderboard',photos:'Photos',register:'Event',mine:'My games',live:'Now playing',rules:'Rules'};
+const BN_LABELS = {register:'Event',mine:'My games',live:'Courts',photos:'Photos',board:'Ranks',rules:'Rules'};
+const ADMIN_TABS = ['setup','players','play','board','photos','register','rules'];
 const ICON_ATTR = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 const ICONS = {
   register:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   mine:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>',
   live:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
   rules:'<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5"/><path d="M9 7h7M9 11h5"/>',
-  chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/>',
+  photos:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
   board:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM16 6h3a2 2 0 0 1-2 4h-1M8 6H5a2 2 0 0 0 2 4h1M12 13v4M8 21h8M9 17h6"/>'
 };
 const SAMPLE = ['Eddie + Jess','Marco + Lina','Sam + Priya','Dave + Kim','Tony + Grace','Ben + Chloe','Ray','Mia','Josh','Ana'];
 
-function blank(){return {event:{name:'Pickleball Party',date:'',time:'',start:'16:00',end:'19:45',location:'Build Pickleball, Chino Hills',address:'16333 Fairfield Ranch Rd, Chino Hills, CA 91709',directions:'Build Pickleball is inside the Big League Dreams sports park. Park in the Big League Dreams lot.',selfScore:true,minSit:0,album:'',notes:'Pizza provided. Kids welcome in the kids’ zone.',courts:4,minutes:15,rounds:7,sitKids:true,regOpen:true,published:false,chatOn:true,finished:false,prizes:{first:'Trophy + prize',second:'Prize',third:'Prize'}},players:[],rounds:[],bringing:[],chatEpoch:'main'}}
+function blank(){return {event:{name:'Pickleball Party',date:'',time:'',start:'16:00',end:'19:45',location:'Build Pickleball, Chino Hills',address:'16333 Fairfield Ranch Rd, Chino Hills, CA 91709',directions:'Build Pickleball is inside the Big League Dreams sports park. Park in the Big League Dreams lot.',selfScore:true,photosOn:true,minSit:0,album:'',notes:'Pizza provided. Kids welcome in the kids’ zone.',courts:4,minutes:15,rounds:7,sitKids:true,regOpen:true,published:false,chatOn:true,finished:false,prizes:{first:'Trophy + prize',second:'Prize',third:'Prize'}},players:[],rounds:[],bringing:[],chatEpoch:'main'}}
 function normalize(d){
   const b=blank();d=Object.assign(b,d||{});
   d.event=Object.assign(blank().event,d.event||{});
@@ -481,7 +499,7 @@ function onState(json){
   try{S=json?normalize(JSON.parse(json)):blank()}catch(e){S=blank()}
   ready=true;
   if(isAdmin){const ch=syncRegs();if(cloud()&&!metaSynced){metaSynced=true;save(true)}else if(ch)save()}
-  ensureReports();if(isAdmin)cleanReports();
+  ensureReports();ensurePhotos();if(isAdmin)cleanReports();
   renderKeep();
 }
 let metaSynced=false;
@@ -614,6 +632,79 @@ function swapPick(pos){
   ui.swap=null;save();toast(`Swapped ${nm(x)} and ${nm(y)}`);
 }
 
+/* ---------- photos ---------- */
+// Photos are shrunk on the phone and stored in Firestore: a small thumbnail for the grid,
+// and the full picture (loaded only when someone opens it).
+const ph={key:null,un:null,list:[],status:'off',queue:0,done:0,open:null,full:{}};
+function canPhoto(){return !!(user&&(isAdmin||myReg))}
+function ensurePhotos(){
+  const k=(cloud()&&S.event.photosOn&&canPhoto()&&BE.watchPhotos)?user.uid:null;
+  if(k===ph.key)return;
+  if(ph.un){ph.un();ph.un=null}
+  ph.key=k;ph.list=[];ph.status=k?'loading':'off';
+  if(!k)return;
+  ph.un=BE.watchPhotos(l=>{ph.list=l;ph.status='ok';if(ready&&tab==='photos'&&!ph.open)renderKeep()},e=>{console.error(e);ph.status='blocked';if(ready)renderKeep()});
+}
+async function shrink(file,maxSide,maxChars){
+  let src;
+  try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}
+  catch(e){src=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)})}
+  const W=src.width||src.naturalWidth,H=src.height||src.naturalHeight;
+  let side=maxSide,q=.82,out='';
+  for(let tries=0;tries<8;tries++){
+    const k=Math.min(1,side/Math.max(W,H)),w=Math.max(1,Math.round(W*k)),h=Math.max(1,Math.round(H*k));
+    const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(src,0,0,w,h);
+    out=c.toDataURL('image/jpeg',q);
+    if(out.length<=maxChars)return {data:out,w,h};
+    if(q>.55)q-=.12;else side=Math.round(side*.8);
+  }
+  throw new Error('That photo is too big to share');
+}
+async function addPhotos(files){
+  files=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|heic|heif|webp)$/i.test(f.name));
+  if(!files.length)return;
+  if(!canPhoto()){toast('Register first to share photos');return}
+  ph.queue+=files.length;render();
+  const name=(myPlayerIds().length?nm(myPlayerIds()[0]):(myReg&&myReg.name)||(isAdmin?'Host':user.displayName||'Guest')).slice(0,40);
+  for(const f of files){
+    try{
+      const full=await shrink(f,1600,900000),thumb=await shrink(f,360,60000);
+      await BE.addPhoto({uid:user.uid,name,thumb:thumb.data,img:full.data,w:full.w,h:full.h});
+    }catch(e){console.error(e);toast(e&&e.code==='permission-denied'?'Photo sharing isn’t switched on yet. Ask the organizer.':'Could not add a photo: '+(e.message||e.code))}
+    ph.done++;if(tab==='photos')render();
+  }
+  ph.queue=0;ph.done=0;render();toast(files.length===1?'Photo added':'Photos added');
+}
+async function openPhoto(id){
+  ph.open=id;renderLightbox();
+  if(!ph.full[id]){try{ph.full[id]=await BE.getPhoto(id)}catch(e){console.error(e);ph.full[id]=''}if(ph.open===id)renderLightbox()}
+}
+function renderLightbox(){
+  let el=document.getElementById('lightbox');
+  if(!ph.open){if(el)el.remove();document.body.style.overflow='';return}
+  const i=ph.list.findIndex(x=>x.id===ph.open),x=ph.list[i];if(!x){ph.open=null;return renderLightbox()}
+  const img=ph.full[x.id]||x.thumb,mine=user&&x.uid===user.uid;
+  if(!el){el=document.createElement('div');el.id='lightbox';el.className='lightbox';el.setAttribute('role','dialog');el.setAttribute('aria-label','Photo');document.body.appendChild(el);document.body.style.overflow='hidden'}
+  el.innerHTML=`<div class="lbimg" data-action="lbClose"><img src="${img}" alt="Photo from ${esc(x.name)}"></div>
+    <div class="lbbar"><span><b>${esc(x.name)}</b>${x.at?' · '+new Date(x.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''}${ph.full[x.id]===undefined?' · loading…':''}</span>
+    ${i>0?'<button class="btn small" data-action="lbPrev" aria-label="Newer photo">‹</button>':''}${i<ph.list.length-1?'<button class="btn small" data-action="lbNext" aria-label="Older photo">›</button>':''}
+    ${ph.full[x.id]?`<a class="btn small" href="${ph.full[x.id]}" download="pickleball-${esc(x.id)}.jpg">Save</a>`:''}
+    ${mine||isAdmin?`<button class="btn small danger" data-action="lbDel">Delete</button>`:''}
+    <button class="btn small" data-action="lbClose">Close</button></div>`;
+}
+function vPhotos(){
+  const album=albumUrl()?`<a class="btn" href="${esc(albumUrl())}" target="_blank" rel="noopener">Shared album</a>`:'';
+  if(!cloud())return `<section class="card empty">Photos need online mode (Firebase).</section>`;
+  if(!user)return `<section class="card" style="text-align:center"><h2>Photos</h2><p class="muted" style="margin-top:0">Sign in to see and share photos from the party.</p>${signInBtn()}</section>`;
+  if(!canPhoto())return `<section class="card" style="text-align:center"><h2>Photos</h2><p class="muted" style="margin-top:0">Register for the party to see and share photos.</p><button class="btn primary" data-tab="register">Register</button></section>`;
+  if(ph.status==='blocked')return `<section class="card"><h2>Photos</h2>${isAdmin?'<div class="banner">Photos need the latest Firebase rules. Paste them into Firebase → Firestore Database → Rules and tap Publish.</div>':'<p class="muted">Photo sharing isn’t switched on yet.</p>'}</section>`;
+  const busy=ph.queue?`<p class="muted" style="margin:10px 0 0">Adding photo ${Math.min(ph.done+1,ph.queue)} of ${ph.queue}…</p>`:'';
+  const head=`<section class="card phead"><h2 style="margin:0">Photos</h2><p class="muted" style="margin:4px 0 0">Take a picture and it goes straight into the party album for everyone here.</p>
+    <div class="row"><label class="btn primary filebtn">Take a photo<input type="file" accept="image/*" capture="environment" data-photo-input aria-label="Take a photo"></label><label class="btn filebtn">Add from your phone<input type="file" accept="image/*" multiple data-photo-input aria-label="Add photos from your phone"></label>${album}</div>${busy}</section>`;
+  const grid=ph.status==='loading'?'<section class="card empty">Loading…</section>':ph.list.length?`<section class="card"><div class="pgrid">${ph.queue?Array.from({length:ph.queue-ph.done},()=>'<div class="up">Adding…</div>').join(''):''}${ph.list.map(x=>`<button data-action="openPhoto" data-id="${esc(x.id)}" aria-label="Photo from ${esc(x.name)}"><img src="${x.thumb}" alt="" loading="lazy"></button>`).join('')}</div><p class="muted" style="margin:10px 0 0;font-size:13px">${ph.list.length} photo${ph.list.length===1?'':'s'} · only people signed up for the party can see these</p></section>`:'<section class="card empty">No photos yet. Be the first!</section>';
+  return head+grid;
+}
+
 /* ---------- views ---------- */
 const GOOGLE_G='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 function signInBtn(label){return `<button class="gbtn" data-action="signin">${GOOGLE_G}${esc(label||'Sign in with Google')}</button>`}
@@ -704,6 +795,7 @@ function vSetup(){
   <section class="card"><h2>What players see</h2><div class="grid2" style="grid-template-columns:1fr">
     <label class="check"><input type="checkbox" data-bind="regOpen" ${e.regOpen?'checked':''}> Registration open</label>
     <label class="check"><input type="checkbox" data-bind="published" ${e.published?'checked':''}> Show courts, partners and leaderboard to everyone</label>
+    <label class="check"><input type="checkbox" data-bind="photosOn" ${e.photosOn?'checked':''}> Photos tab: people can take and share photos</label>
     <label class="check"><input type="checkbox" data-bind="selfScore" ${e.selfScore?'checked':''}> Players can send their own scores (you approve them)</label>
   </div>${cloud()?`<div class="row" style="margin-top:12px"><button class="btn" data-action="copyLink">Copy site link</button><button class="btn" data-tab="register">Preview sign-up page</button></div>`:''}</section>
   <section class="card"><h2>Event</h2><div class="grid2">
@@ -859,13 +951,14 @@ function vRules(){
   +sec('Etiquette',`<ul class="howlist"><li>Tap paddles at the net after every game.</li><li>Call lines on your own side only.</li><li>Ball rolls onto another court? Yell “ball!” and wait for them to stop.</li></ul>`);
 }
 
-const VIEWS={setup:vSetup,players:vPlayers,play:vPlay,board:vBoard,register:vRegister,mine:vMine,live:vLive,rules:vRules};
+const VIEWS={photos:vPhotos,setup:vSetup,players:vPlayers,play:vPlay,board:vBoard,register:vRegister,mine:vMine,live:vLive,rules:vRules};
 function allowedTabs(){
-  if(isAdmin)return ADMIN_TABS;
-  if(!S.event.published)return ['register','rules'];
+  const ph=S.event.photosOn?['photos']:[];
+  if(isAdmin)return S.event.photosOn?ADMIN_TABS:ADMIN_TABS.filter(t=>t!=='photos');
+  if(!S.event.published)return ['register',...ph,'rules'];
   const t=['register'];
   if(user&&myReg)t.push('mine');
-  t.push('live','board','rules');
+  t.push('live',...ph,'board','rules');
   return t;
 }
 function vAcct(){
@@ -916,6 +1009,10 @@ document.addEventListener('click',async e=>{
     case 'editReg':ui.editing=true;ui.form=null;render();return;
     case 'cancelEdit':ui.editing=false;ui.form=null;render();return;
     case 'cancelReg':if(!confirm('Cancel your registration?'))return;try{await BE.deleteMyReg(user.uid);Promise.resolve(BE.setMyBringing(user.uid,{item:''})).catch(()=>{});ui.form=null;toast('Registration cancelled')}catch(err){toast('Could not cancel: '+(err.code||err.message))}return;
+    case 'openPhoto':openPhoto(id);return;
+    case 'lbClose':if(e.target.closest('img'))return;ph.open=null;renderLightbox();return;
+    case 'lbPrev':case 'lbNext':{const i=ph.list.findIndex(x=>x.id===ph.open),j=i+(act==='lbNext'?1:-1);if(ph.list[j])openPhoto(ph.list[j].id);return}
+    case 'lbDel':{const x=ph.list.find(y=>y.id===ph.open);if(!x||!confirm('Delete this photo for everyone?'))return;try{await BE.deletePhoto(x.id);ph.open=null;renderLightbox();toast('Photo deleted')}catch(err){toast('Could not delete it')}return}
     case 'sendScore':{
       const r=S.rounds[+a.dataset.ri],g=r&&r.games[+a.dataset.gi];if(!r||!g||!user)return;
       const k=gameKey(r,g),v=ui.rep[k]||{},rep=reportFor(r,g);
@@ -987,6 +1084,7 @@ document.addEventListener('input',e=>{
   if(el.dataset.pedit!=null&&ui.pEdit)ui.pEdit[el.dataset.pedit]=el.value;
   if(el.dataset.rep!=null){const [k,sd]=el.dataset.rep.split('|');(ui.rep[k]=ui.rep[k]||{})[sd]=el.value}
 });
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ph.open){ph.open=null;renderLightbox()}});
 document.addEventListener('submit',async e=>{
   if(!e.target.matches('[data-form-root]'))return;
   e.preventDefault();
@@ -1012,6 +1110,7 @@ document.addEventListener('submit',async e=>{
 });
 document.addEventListener('change',e=>{
   const el=e.target,d=el.dataset;
+  if(el.matches('[data-photo-input]')){const fs=[...el.files];el.value='';addPhotos(fs);return}
   if((d.form==='partner'||d.form==='watch')&&ui.form){renderKeep();return}
   if(!isAdmin)return;
   if(d.score!=null){setScore(d.score,el.value);setTimeout(renderKeep,0);return}
@@ -1022,7 +1121,8 @@ document.addEventListener('change',e=>{
       S.event[k]=el.value;save();updateHeader();return;
     }
     S.event[k]=el.type==='checkbox'?el.checked:(el.type==='number'?(el.value===''?'':Number(el.value)):el.value);
-    save(k==='regOpen'||k==='published');
+    save(k==='regOpen'||k==='published'||k==='photosOn');
+    if(k==='photosOn')ensurePhotos();
     if(el.type==='checkbox'||el.type==='number')renderKeep();else updateHeader();
     return;
   }
@@ -1089,7 +1189,13 @@ async function firebaseBackend(cfg){
     deleteBringing(id){return F.deleteDoc(F.doc(db,'bringing',id))},
     watchReports(cb,err){return F.onSnapshot(F.collection(db,'reports'),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,sig:v.sig,sa:v.sa,sb:v.sb,uid:v.uid,name:v.name}})),err)},
     sendReport(id,m){return F.setDoc(F.doc(db,'reports',id),{sig:m.sig,sa:m.sa,sb:m.sb,uid:m.uid,name:m.name,at:F.serverTimestamp()})},
-    deleteReport(id){return F.deleteDoc(F.doc(db,'reports',id))}
+    deleteReport(id){return F.deleteDoc(F.doc(db,'reports',id))},
+    watchPhotos(cb,err){const q=F.query(F.collection(db,'photos'),F.orderBy('at','desc'),F.limit(500));return F.onSnapshot(q,qs=>cb(qs.docs.map(d=>{const v=d.data({serverTimestamps:'estimate'});return {id:d.id,uid:v.uid,name:v.name,thumb:v.thumb,at:v.at&&v.at.toMillis?v.at.toMillis():Date.now()}})),err)},
+    async addPhoto(m){const id=F.doc(F.collection(db,'photos')).id;
+      await F.setDoc(F.doc(db,'photoFull',id),{uid:m.uid,img:m.img});
+      await F.setDoc(F.doc(db,'photos',id),{uid:m.uid,name:m.name,thumb:m.thumb,w:m.w,h:m.h,at:F.serverTimestamp()});return id},
+    async getPhoto(id){const s=await F.getDoc(F.doc(db,'photoFull',id));return s.exists()?s.data().img:''},
+    async deletePhoto(id){await F.deleteDoc(F.doc(db,'photos',id));await F.deleteDoc(F.doc(db,'photoFull',id)).catch(()=>{})}
   };
 }
 
@@ -1103,13 +1209,13 @@ async function onAuth(u){
   regs=[];myReg=null;ui.form=null;ui.editing=false;
   if(!cloud()&&BE.watchNotes)unNotes=BE.watchNotes(n=>{wnotes=n||{};renderKeep()});
   if(cloud()&&u){
-    unMy=BE.watchMyReg(u.uid,r=>{myReg=r;renderKeep()});
+    unMy=BE.watchMyReg(u.uid,r=>{myReg=r;ensurePhotos();renderKeep()});
     if(isAdmin)unRegs=BE.watchRegs(r=>{regs=r;if(ready&&syncRegs())save();renderKeep()});
     if(isAdmin&&BE.watchNotes)unNotes=BE.watchNotes(n=>{wnotes=n||{};renderKeep()});
   }
   if(isAdmin&&cloud()&&ready&&stateMissing){stateMissing=false;save(true)}
   if(isAdmin&&cloud()&&ready&&!metaSynced){metaSynced=true;save(true)}
-  ensureReports();
+  ensureReports();ensurePhotos();
   if(!allowedTabs().includes(tab))tab=allowedTabs()[0];
   render();
 }
