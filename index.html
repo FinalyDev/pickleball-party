@@ -646,7 +646,7 @@ function ensurePhotos(){
   if(ph.un){ph.un();ph.un=null}
   ph.key=k;ph.list=[];ph.status=k?'loading':'off';
   if(!k)return;
-  ph.un=BE.watchPhotos(l=>{ph.list=l;ph.status='ok';if(ready&&['photos','register','board'].includes(tab)&&!ph.open)renderKeep()},e=>{console.error(e);ph.status='blocked';if(ready)renderKeep()});
+  ph.un=BE.watchPhotos(l=>{ph.list=l;ph.status='ok';if(ready&&tab==='photos'&&!ph.open)renderKeep()},e=>{console.error(e);ph.status='blocked';if(ready)renderKeep()});
 }
 async function shrink(file,maxSide,maxChars){
   let src;
@@ -694,13 +694,6 @@ function renderLightbox(){
     ${ph.full[x.id]?`<a class="btn small" href="${ph.full[x.id]}" download="${x.pinned?'eddies-pickleball-party':'pickleball-'+esc(x.id)}.jpg">Save</a>`:''}
     ${!x.pinned&&(mine||isAdmin)?`<button class="btn small danger" data-action="lbDel">Delete</button>`:''}
     <button class="btn small" data-action="lbClose">Close</button></div>`;
-}
-// Newest party photos, shown on the Event page and Leaderboard once people start adding them.
-function photoStrip(){
-  const all=albumUrl()?`<a class="btn" href="${esc(albumUrl())}" target="_blank" rel="noopener">Shared album</a>`:'';
-  if(!S.event.photosOn||!canPhoto()||ph.status!=='ok')return albumCard();
-  const n=ph.list.length,show=shown().slice(0,6);
-  return `<section class="card"><div class="spread" style="margin-bottom:10px"><h2 style="margin:0">Party photos</h2><span class="muted" style="font-size:13px">${n?`${n} photo${n===1?'':'s'}`:'Add the first one!'}</span></div><div class="pgrid">${show.map(x=>`<button data-action="openPhoto" data-id="${esc(x.id)}" aria-label="Photo from ${esc(x.name)}"><img src="${x.thumb}" alt="" loading="lazy"></button>`).join('')}</div><div class="row" style="margin-top:12px"><button class="btn primary" data-tab="photos">${n>5?'See all photos':'Add a photo'}</button>${all}</div></section>`;
 }
 function vPhotos(){
   const album=albumUrl()?`<a class="btn" href="${esc(albumUrl())}" target="_blank" rel="noopener">Shared album</a>`:'';
@@ -786,7 +779,7 @@ function vRegister(){
   const there=(e.location||e.address)?`<section class="card"><h2>Getting there</h2><p style="margin-top:0"><b>${esc(e.location)}</b>${e.address?'<br>'+esc(e.address):''}</p>${e.directions?`<p class="muted" style="white-space:pre-line">${esc(e.directions)}</p>`:''}<div class="row"><a class="btn primary" href="https://www.google.com/maps/search/?api=1&query=${mq}" target="_blank" rel="noopener">Google Maps</a><a class="btn" href="https://maps.apple.com/?q=${mq}" target="_blank" rel="noopener">Apple Maps</a></div></section>`:'';
   const bl=bringList();
   const bringCard=bl.length?`<section class="card"><h2>Who's bringing what</h2>${bringUL(bl)}</section>`:'';
-  return hero+body+photoStrip()+rosterCard()+bringCard+there+how;
+  return hero+body+rosterCard()+bringCard+there+albumCard()+how;
 }
 
 function vSetup(){
@@ -943,9 +936,9 @@ function vBoard(){
   let champ='';
   if(done&&rk.length){const pl=[['1st',pz.first],['2nd',pz.second],['3rd',pz.third]];
     champ=`<section class="card champcard"><small>Winners</small>${rk.slice(0,3).map((x,i)=>`<div class="win${i}"><span class="medal m${i+1}">${i+1}</span> <b>${esc(nm(x.id))}</b> <em>${x.PF} pts</em>${pl[i][1]?`<div class="pz">${esc(pl[i][1])}</div>`:''}</div>`).join('')}</section>`}
-  if(!rk.length)return champ+'<section class="card empty">The leaderboard fills in as scores come in.</section>'+photoStrip();
+  if(!rk.length)return champ+'<section class="card empty">The leaderboard fills in as scores come in.</section>'+albumCard();
   const rows=rk.map((x,i)=>{const d=x.PF-x.PA;return `<tr class="${mine.has(x.id)?'mine':''} ${i===3&&!done?'cutline':''}"><td>${i<3?`<span class="medal m${i+1}">${i+1}</span>`:`<span class="place">${i+1}</span>`}</td><td><b>${esc(nm(x.id))}</b></td><td class="num"><b>${x.PF}</b></td><td class="num">${x.W}–${x.L}</td><td class="num">${d>0?'+':''}${d}</td></tr>`}).join('');
-  return `${champ}<section class="card"><div class="spread" style="margin-bottom:8px"><h2 style="margin:0">Leaderboard</h2>${done?'<span class="pill ok">Final</span>':'<span class="pill">Top 3 win prizes</span>'}</div><table class="lb"><thead><tr><th></th><th>Player</th><th class="num">Pts</th><th class="num">W–L</th><th class="num">+/−</th></tr></thead><tbody>${rows}</tbody></table><p class="muted" style="margin:10px 0 0;font-size:12.5px">Ranked by total points scored, then wins, then point difference.</p></section>${photoStrip()}`;
+  return `${champ}<section class="card"><div class="spread" style="margin-bottom:8px"><h2 style="margin:0">Leaderboard</h2>${done?'<span class="pill ok">Final</span>':'<span class="pill">Top 3 win prizes</span>'}</div><table class="lb"><thead><tr><th></th><th>Player</th><th class="num">Pts</th><th class="num">W–L</th><th class="num">+/−</th></tr></thead><tbody>${rows}</tbody></table><p class="muted" style="margin:10px 0 0;font-size:12.5px">Ranked by total points scored, then wins, then point difference.</p></section>${albumCard()}`;
 }
 
 function vRules(){
