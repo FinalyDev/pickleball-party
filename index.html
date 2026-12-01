@@ -892,6 +892,7 @@ function vLive(){
   const mySit=(r.sit||[]).filter(id=>mine.has(id));
   let banner='';
   if(myG&&!winSide(myG)){const side=myG.a.some(id=>mine.has(id))?'a':'b',me=myG[side].find(id=>mine.has(id)),pt=myG[side].find(id=>id!==me),op=myG[side==='a'?'b':'a'];banner=`<div class="nextup"><small>${myPlayerIds().length>1?esc(nm(me))+' · ':''}Go to court ${myG.court}</small><b>With ${esc(nm(pt))}</b><span>vs ${esc(pair(op))}</span>${S.event.selfScore?'<div><button class="btn small" data-tab="mine">Enter your score</button></div>':''}</div>`}
+  if(S.event.finished)banner=`<div class="banner ok">That's a wrap! The top 3 are on the <b>Ranks</b> page.</div>`;
   else if(mySit.length)banner=`<div class="banner">${mySit.map(nm).map(esc).join(' & ')}: ${S.event.sitKids?'sitting out this round to watch the kids’ zone':'sitting out this round'}. You're in next round.</div>`;
   return `${banner}<section class="card"><div class="spread" style="margin-bottom:12px"><h2 style="margin:0">${r.final?'Championship round':'Round '+r.n}</h2><span class="pill">${r.games.filter(winSide).length}/${r.games.length} done</span></div><div class="courts">${r.games.map(g=>courtCard(g,mine)).join('')}</div>${r.sit&&r.sit.length?`<p class="muted" style="margin:14px 0 0"><b>${sitWord()}:</b> ${r.sit.map(nm).map(esc).join(', ')}</p>`:''}</section>`;
 }
@@ -916,7 +917,8 @@ function vMine(){
     if((P(id)||{}).helper&&!st[id].sched)return `<section class="card"><h2 style="margin:0">${esc(nm(id))}</h2><p class="muted" style="margin:6px 0 0">You're helping with the kids tonight, not playing. Thank you!</p></section>`;
     const s=st[id],rank=rk.findIndex(x=>x.id===id)+1;
     let now='';
-    if(r){const g=r.games.find(g=>g.a.includes(id)||g.b.includes(id));
+    if(r&&S.event.finished)now=`<div class="banner ok">${ids.length>1?esc(nm(id))+': ':''}That's a wrap! ${s.GP?`You finished #${rank} with ${s.PF} points.`:''} Thanks for playing.</div>`;
+    else if(r){const g=r.games.find(g=>g.a.includes(id)||g.b.includes(id));
       if(g&&!winSide(g)){const side=g.a.includes(id)?'a':'b',pt=g[side].find(x=>x!==id),op=g[side==='a'?'b':'a'];now=`<div class="nextup"><small>${ids.length>1?esc(nm(id))+' · ':''}${r.final?'Championship round':'Round '+r.n} · go to court ${g.court}</small><b>With ${esc(nm(pt))}</b><span>vs ${esc(pair(op))}</span></div>`+scoreForm(r,g,new Set(ids))}
       else if((r.sit||[]).includes(id))now=`<div class="banner">${ids.length>1?esc(nm(id))+': ':''}${S.event.sitKids?'Sitting out this round to watch the kids’ zone':'Sitting out this round'}. You're in next round.</div>`;
       else if(g)now=`<div class="banner ok">${ids.length>1?esc(nm(id))+': ':''}Game done. Next round starts soon.</div>`;}
@@ -925,7 +927,7 @@ function vMine(){
       const st2=w?`<span class="pill ${w===side?'ok':''}">${w===side?'Won':'Lost'} ${g['s'+side]}–${g['s'+(side==='a'?'b':'a')]}</span>`:'<span class="pill you">Playing</span>';
       hist.push(`<div class="grow ${w?'':'now'}"><div class="rd"><b>${g.champ?'Championship':x.final?'Final round':'Round '+x.n}</b><small>Court ${g.court}</small></div><div class="opp">with <b>${esc(nm(pt))}</b><small>vs ${esc(pair(op))}</small></div>${st2}</div>`)});
       if((x.sit||[]).includes(id))hist.push(`<div class="grow"><div class="rd"><b>Round ${x.n}</b><small>—</small></div><div class="opp muted">${S.event.sitKids?'Sat out · kids’ zone':'Sat out'}</div><span></span></div>`)});
-    return `${now}<section class="card"><div class="spread"><div><h2 style="margin:0">${esc(nm(id))}</h2><small>${s.GP?`${s.W}–${s.L} · ${s.PF-s.PA>0?'+':''}${s.PF-s.PA} points`:'No games yet'}</small></div>${s.GP?`<span class="pill you">#${rank} of ${rk.length}</span>`:''}</div><div class="glist" style="margin-top:14px">${hist.reverse().join('')||'<div class="empty">Your first game will show up here.</div>'}</div></section>`;
+    return `${now}<section class="card"><div class="spread"><div><h2 style="margin:0">${esc(nm(id))}</h2><small>${s.GP?`${s.W}–${s.L} · ${s.PF-s.PA>0?'+':''}${s.PF-s.PA} points`:'No games yet'}</small></div>${s.GP?`<span class="pill you">#${rank} of ${rk.filter(x=>x.GP>0).length}</span>`:''}</div><div class="glist" style="margin-top:14px">${hist.reverse().join('')||'<div class="empty">Your first game will show up here.</div>'}</div></section>`;
   }).join('');
   return blocks+`<button class="btn" style="width:100%" data-tab="board">See the leaderboard</button>`;
 }
