@@ -635,9 +635,9 @@ function swapPick(pos){
 /* ---------- photos ---------- */
 // Photos are shrunk on the phone and stored in Firestore: a small thumbnail for the grid,
 // and the full picture (loaded only when someone opens it).
-const ph={key:null,un:null,list:[],status:'off',queue:0,done:0,open:null,full:{banner:'banner.jpg'}};
+const ph={key:null,un:null,list:[],status:'off',queue:0,done:0,open:null,full:{banner:'banner.jpg?v=2'}};
 // The party banner is always the first photo.
-const BANNER={id:'banner',uid:'',name:'Eddie’s Pickleball Party',thumb:'banner-thumb.jpg',pinned:true};
+const BANNER={id:'banner',uid:'',name:'Eddie’s Pickleball Party',thumb:'banner-thumb.jpg?v=2',pinned:true};
 const shown=()=>[BANNER,...ph.list];
 function canPhoto(){return !!(user&&(isAdmin||myReg))}
 function ensurePhotos(){
