@@ -648,12 +648,16 @@ function pickGame(force){
   const couple=(x,y)=>{const a=P(x),b=P(y);return !!(a&&b&&a.group&&a.group===b.group)};
   const reps=(x,y)=>st[x].partners[y]||0,opp=(x,y)=>st[x].opps[y]||0;
   const minN=Math.min(...w.map(x=>x.n)),c=w.slice(0,12);let best=null,cost=Infinity;
-  // The person waiting longest always plays.
-  for(let i=1;i<c.length;i++)for(let j=i+1;j<c.length;j++)for(let k=j+1;k<c.length;k++){
-    const q=[c[0],c[i],c[j],c[k]],[a,b,d,e]=q.map(x=>x.id),base=(i+j+k)*18+q.reduce((t,x)=>t+Math.min(2,x.n-minN)*12,0);
+  // Normally the person waiting longest always plays. After you remove a game (S.mix), the next one is drawn
+  // mostly at random and steers away from the removed line-ups; anyone who hasn't played yet still goes first.
+  const mix=!!S.mix,gone=mix&&Array.isArray(S.removed)?S.removed:[],fresh=c.filter(x=>!x.last).length;
+  const four=ids=>[...ids].sort().join(),teams=(x,y)=>[four(x),four(y)].sort().join('|');
+  const again=(p1,p2,p3,p4)=>gone.reduce((t,g,i)=>t+(four(g)===four([p1,p2,p3,p4])?300:0)+(teams(g.slice(0,2),g.slice(2))===teams([p1,p2],[p3,p4])?600*2**i:0),0);
+  for(let h=0;h<(mix?c.length:1);h++)for(let i=h+1;i<c.length;i++)for(let j=i+1;j<c.length;j++)for(let k=j+1;k<c.length;k++){
+    const q=[c[h],c[i],c[j],c[k]],[a,b,d,e]=q.map(x=>x.id),base=(mix?(Math.min(4,fresh)-q.filter(x=>!x.last).length)*250:(i+j+k)*18)+q.reduce((t,x)=>t+Math.min(2,x.n-minN)*12,0);
     [[a,b,d,e],[a,d,b,e],[a,e,b,d]].forEach(([p1,p2,p3,p4])=>{
       const rp=reps(p1,p2)+reps(p3,p4);
-      let v=base+(reps(p1,p2)**2+reps(p3,p4)**2)*100+(opp(p1,p3)+opp(p1,p4)+opp(p2,p3)+opp(p2,p4))*6+(couple(p1,p2)?40:0)+(couple(p3,p4)?40:0)+Math.abs(rating(p1)+rating(p2)-rating(p3)-rating(p4))*20+Math.random();
+      let v=base+(reps(p1,p2)**2+reps(p3,p4)**2)*100+(opp(p1,p3)+opp(p1,p4)+opp(p2,p3)+opp(p2,p4))*6+(couple(p1,p2)?40:0)+(couple(p3,p4)?40:0)+Math.abs(rating(p1)+rating(p2)-rating(p3)-rating(p4))*20+(mix?again(p1,p2,p3,p4)+Math.random()*90:Math.random());
       if(v<cost){cost=v;best={rp,ids:[p1,p2,p3,p4]}}
     });
   }
@@ -669,7 +673,7 @@ function fillCourts(force){
   let made=[],why='';
   for(const court of freeCourts()){
     const x=pickGame(force);if(!x.game){why=x.why;break}
-    const n=Math.max(0,...S.rounds.map(r=>r.n))+1;
+    const n=Math.max(0,...S.rounds.map(r=>r.n))+1;delete S.mix;
     S.rounds.push({n,flow:true,final:false,sit:[],games:[{court,...x.game,sa:null,sb:null}]});made.push(S.rounds[S.rounds.length-1].games[0]);
   }
   if(made.length){ui.swap=null;save(true);toast(made.map(g=>`Court ${g.court}: ${pair(g.a)} vs ${pair(g.b)}`).join(' · '))}
@@ -677,7 +681,7 @@ function fillCourts(force){
   return made.length;
 }
 // Call after a score is saved: stamps the finish time and sets up the next game.
-function gameFinished(g){if(!g.t)g.t=Date.now();fillCourts()}
+function gameFinished(g){if(!g.t)g.t=Date.now();if(!S.mix)delete S.removed;fillCourts()}
 const roundName = r => r.final?'Championship round':(r.flow?'Game ':'Round ')+r.n;
 
 function setScore(key,val){
@@ -962,6 +966,7 @@ function vPlayFlow(){
       if(x.why==='mix')msg=`Court ${free[0]} is waiting for another court to finish, so people get new partners. You can also start it now.`;
       else if(x.why==='done')msg=need?`${need} player${need===1?' still needs':'s still need'} a game to reach ${t}. Make one more, or finish.`:`Everyone has played ${t} games. Finish, or keep playing.`;
       else msg=`Court ${free[0]} is free.`;
+      if(S.mix)msg=`Court ${free[0]} is free. The next game will be shuffled so you don’t get the one you removed.`;
       btn='<button class="btn primary big" data-action="nextGame">Make the next game</button>';
     }
     btn+=`<button class="btn ${!op.length&&!need?'accent':''}" data-action="finish">Finish and announce top 3</button>`;
@@ -1151,7 +1156,7 @@ document.addEventListener('click',async e=>{
     case 'delReg':{const r=regs.find(x=>x.id===id);if(!confirm(`Remove ${r?r.name:'this'} registration? They can register again while sign-ups are open.`))return;try{await BE.deleteReg(id);Promise.resolve(BE.deleteBringing(id)).catch(()=>{})}catch(err){toast('Could not remove: '+(err.code||err.message))}return}
     case 'newRound':{const r=lastRound();if(r&&!roundDone(r)&&!confirm('This round is missing scores. Start the next round anyway?'))return;if(newRound(false))toast(`Round ${lastRound().n} is set`);break}
     case 'nextGame':fillCourts(true);break;
-    case 'delGame':{const ri=+a.dataset.ri,r=S.rounds[ri],g=r&&r.games[+a.dataset.gi];if(!g||!confirm(`Remove this game on court ${g.court}? Those players go back in line.`))return;r.games.splice(+a.dataset.gi,1);if(!r.games.length)S.rounds.splice(ri,1);ui.swap=null;save(true);break}
+    case 'delGame':{const ri=+a.dataset.ri,r=S.rounds[ri],g=r&&r.games[+a.dataset.gi];if(!g||!confirm(`Remove this game on court ${g.court}? Those players go back in line.`))return;S.mix=true;S.removed=[...(S.removed||[]),g.a.concat(g.b)].slice(-6);r.games.splice(+a.dataset.gi,1);if(!r.games.length)S.rounds.splice(ri,1);ui.swap=null;save(true);break}
     case 'finish':{const r=lastRound();if(r&&(flow()?openGames().length:!roundDone(r))&&!confirm(flow()?'Some games are still being played. Finish anyway?':'This round is missing scores. Finish anyway?'))return;if(!confirm('Finish the event and show the top 3 on the leaderboard?'))return;S.event.finished=true;save(true);toast('Winners announced');go('board');return}
     case 'unfinish':S.event.finished=false;save(true);break;
     case 'champRound':{const r=lastRound();if(r&&!roundDone(r)&&!confirm('This round is missing scores. Start the championship anyway?'))return;if(!confirm('Start the championship? The top 4 play #1 & #4 vs #2 & #3. Everyone else plays one more game.'))return;if(newRound(true))toast('Championship game is set');break}
@@ -1189,7 +1194,7 @@ document.addEventListener('click',async e=>{
     case 'swapCancel':ui.swap=null;break;
     case 'export':{const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download=(S.event.name||'pickleball').replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'-backup.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);return}
     case 'import':$('#importFile').click();return;
-    case 'resetRounds':if(confirm('Clear every round and score? Players and settings stay.')){S.rounds=[];S.event.finished=false;ui.swap=null;save(true)}break;
+    case 'resetRounds':if(confirm('Clear every round and score? Players and settings stay.')){S.rounds=[];delete S.mix;delete S.removed;S.event.finished=false;ui.swap=null;save(true)}break;
     case 'reset':if(confirm('Erase all players, rounds, scores and settings? Online registrations stay and will be added back.')){S=blank();syncRegs();save(true)}break;
   }
   render();

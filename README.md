@@ -44,6 +44,7 @@ Tap **Start round 1** once to fill every court. After that, each time you enter 
 
 - Whoever has waited longest plays next. Players you add mid-event haven't played yet, so they go to the front of the line and then rotate like everyone else.
 - If a new game would repeat partners, or the same four have already played twice in a row, the court waits for another court to finish so people can mix. **Make the next game** starts it anyway.
+- **Remove game** shuffles the next one: players are drawn mostly at random and the removed line-up is avoided. Anyone who hasn't played yet still goes first.
 - **Games per player** (Setup → Format) is the stopping point, so fast courts don't rack up extra points.
 - Untick **Make each court's next game as soon as its score is in** in Setup → Format to go back to full rounds.
 
