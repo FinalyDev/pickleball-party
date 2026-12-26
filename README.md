@@ -38,6 +38,15 @@ Project `pickleball-party-dd624` is set up: Google sign-in is on, `finalydev.git
 5. After the last round (7 by default), tap **Finish and announce top 3**. You can also finish early after any round, or tap **Play another round** if there's time.
 6. The Leaderboard shows the top 3 with their prizes (set them in **Setup → Prizes**). Tap **Undo finish** on Play if you need to keep going.
 
+## Continuous play (on by default)
+
+Tap **Start round 1** once to fill every court. After that, each time you enter or approve a score, that court gets its next game right away.
+
+- Whoever has waited longest plays next. Players you add mid-event haven't played yet, so they go to the front of the line and then rotate like everyone else.
+- If a new game would repeat partners, or the same four have already played twice in a row, the court waits for another court to finish so people can mix. **Make the next game** starts it anyway.
+- **Games per player** (Setup → Format) is the stopping point, so fast courts don't rack up extra points.
+- Untick **Make each court's next game as soon as its score is in** in Setup → Format to go back to full rounds.
+
 ## How the rounds are built
 
 - Nobody gets the same partner twice until it can't be avoided, and repeat opponents are kept low.

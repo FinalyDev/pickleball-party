@@ -363,7 +363,7 @@ const ICONS = {
 };
 const SAMPLE = ['Eddie + Jess','Marco + Lina','Sam + Priya','Dave + Kim','Tony + Grace','Ben + Chloe','Ray','Mia','Josh','Ana'];
 
-function blank(){return {event:{name:'Pickleball Party',date:'',time:'',start:'16:00',end:'19:45',location:'Build Pickleball, Chino Hills',address:'16333 Fairfield Ranch Rd, Chino Hills, CA 91709',directions:'Build Pickleball is inside the Big League Dreams sports park. Park in the Big League Dreams lot.',selfScore:true,photosOn:true,minSit:0,album:'',notes:'Pizza provided. Kids welcome in the kids’ zone.',courts:4,minutes:15,rounds:7,sitKids:true,regOpen:true,published:false,finished:false,prizes:{first:'Trophy + prize',second:'Prize',third:'Prize'}},players:[],rounds:[],bringing:[]}}
+function blank(){return {event:{name:'Pickleball Party',date:'',time:'',start:'16:00',end:'19:45',location:'Build Pickleball, Chino Hills',address:'16333 Fairfield Ranch Rd, Chino Hills, CA 91709',directions:'Build Pickleball is inside the Big League Dreams sports park. Park in the Big League Dreams lot.',selfScore:true,photosOn:true,minSit:0,album:'',notes:'Pizza provided. Kids welcome in the kids’ zone.',courts:4,minutes:15,rounds:7,flow:true,sitKids:true,regOpen:true,published:false,finished:false,prizes:{first:'Trophy + prize',second:'Prize',third:'Prize'}},players:[],rounds:[],bringing:[]}}
 function normalize(d){
   const b=blank();d=Object.assign(b,d||{});
   d.event=Object.assign(blank().event,d.event||{});
@@ -569,7 +569,7 @@ function addPlayers(text){
     const group=parts.length>1?('g'+uid().slice(0,4)):'';
     parts.forEach(name=>{S.players.push({id:uid(),name,group,src:'manual'});added++});
   });
-  save();toast(added+' player'+(added===1?'':'s')+' added');
+  save();toast(added+' player'+(added===1?'':'s')+' added'+(flow()&&S.rounds.length&&!S.event.finished?'. First in line for the next game':''));fillCourts();
 }
 function newRound(isFinal){
   const st=computeStats();
@@ -614,18 +614,87 @@ function newRound(isFinal){
   ui.swap=null;save(true);
   return true;
 }
+/* ---------- continuous play: a finished court gets its next game right away ---------- */
+const flow = () => !!S.event.flow;
+const target = () => parseInt(S.event.rounds)||7;
+// Games being played now. An unscored game is stale (ignored) once its court or any of its players moved on to a later game.
+function openGames(){
+  const out=[],courts=new Set(),seen=new Set();
+  for(let ri=S.rounds.length-1;ri>=0;ri--){
+    const r=S.rounds[ri];
+    r.games.forEach((g,gi)=>{if(!winSide(g)&&!courts.has(g.court)&&!g.a.concat(g.b).some(id=>seen.has(id)))out.push({r,ri,g,gi})});
+    r.games.forEach(g=>{courts.add(g.court);g.a.concat(g.b).forEach(id=>seen.add(id))});
+  }
+  return out.sort((x,y)=>x.g.court-y.g.court);
+}
+// Everyone marked as playing who isn't on a court, longest wait first. New players haven't played yet, so they go first.
+function waiting(){
+  const busy=new Set(openGames().flatMap(o=>o.g.a.concat(o.g.b))),last={},cnt={};
+  S.rounds.forEach((r,ri)=>r.games.forEach(g=>g.a.concat(g.b).forEach(id=>{last[id]=Math.max(last[id]||0,g.t||ri+1);cnt[id]=(cnt[id]||0)+1})));
+  return active().map(p=>p.id).filter(id=>!busy.has(id)).map(id=>({id,last:last[id]||0,n:cnt[id]||0})).sort((x,y)=>x.last-y.last||x.n-y.n);
+}
+function freeCourts(){
+  const used=new Set(openGames().map(o=>o.g.court)),c=Math.max(1,parseInt(S.event.courts)||1),max=courtPlan(active().length).courts,out=[];
+  for(let i=1;i<=c&&used.size+out.length<max;i++)if(!used.has(i))out.push(i);
+  return out;
+}
+// Best next foursome from the people waiting. Returns {game} or {why} when it's better to hold on.
+function pickGame(force){
+  let w=waiting();
+  if(!force)w=w.filter(x=>x.n<target());
+  if(w.length<4)return {why:waiting().length<4?'few':'done'};
+  const st=computeStats(),PRIOR=[.5,.3,.5,.7];
+  const rating=id=>{const x=st[id],pr=PRIOR[(P(id)||{}).skill||0]||.5;return (x.W+pr*2)/(x.GP+2)};
+  const couple=(x,y)=>{const a=P(x),b=P(y);return !!(a&&b&&a.group&&a.group===b.group)};
+  const reps=(x,y)=>st[x].partners[y]||0,opp=(x,y)=>st[x].opps[y]||0;
+  const minN=Math.min(...w.map(x=>x.n)),c=w.slice(0,12);let best=null,cost=Infinity;
+  // The person waiting longest always plays.
+  for(let i=1;i<c.length;i++)for(let j=i+1;j<c.length;j++)for(let k=j+1;k<c.length;k++){
+    const q=[c[0],c[i],c[j],c[k]],[a,b,d,e]=q.map(x=>x.id),base=(i+j+k)*18+q.reduce((t,x)=>t+Math.min(2,x.n-minN)*12,0);
+    [[a,b,d,e],[a,d,b,e],[a,e,b,d]].forEach(([p1,p2,p3,p4])=>{
+      const rp=reps(p1,p2)+reps(p3,p4);
+      let v=base+(reps(p1,p2)**2+reps(p3,p4)**2)*100+(opp(p1,p3)+opp(p1,p4)+opp(p2,p3)+opp(p2,p4))*6+(couple(p1,p2)?40:0)+(couple(p3,p4)?40:0)+Math.abs(rating(p1)+rating(p2)-rating(p3)-rating(p4))*20+Math.random();
+      if(v<cost){cost=v;best={rp,ids:[p1,p2,p3,p4]}}
+    });
+  }
+  if(!force&&openGames().length){
+    // Hold for the next court to finish when partners would repeat, or the same four have already played twice in a row.
+    const key=[...best.ids].sort().join(),hist=S.rounds.flatMap(r=>r.games).filter(g=>g.a.concat(g.b).some(id=>best.ids.includes(id))).slice(-2);
+    if(best.rp||(hist.length===2&&hist.every(g=>g.a.concat(g.b).sort().join()===key)))return {why:'mix'};
+  }
+  return {game:{a:best.ids.slice(0,2),b:best.ids.slice(2)}};
+}
+function fillCourts(force){
+  if(!flow()||!S.rounds.length||S.event.finished)return 0;
+  let made=[],why='';
+  for(const court of freeCourts()){
+    const x=pickGame(force);if(!x.game){why=x.why;break}
+    const n=Math.max(0,...S.rounds.map(r=>r.n))+1;
+    S.rounds.push({n,flow:true,final:false,sit:[],games:[{court,...x.game,sa:null,sb:null}]});made.push(S.rounds[S.rounds.length-1].games[0]);
+  }
+  if(made.length){ui.swap=null;save(true);toast(made.map(g=>`Court ${g.court}: ${pair(g.a)} vs ${pair(g.b)}`).join(' · '))}
+  else if(force&&why)toast('Need 4 people waiting to make a game');
+  return made.length;
+}
+// Call after a score is saved: stamps the finish time and sets up the next game.
+function gameFinished(g){if(!g.t)g.t=Date.now();fillCourts()}
+const roundName = r => r.final?'Championship round':(r.flow?'Game ':'Round ')+r.n;
+
 function setScore(key,val){
   const v=val===''?null:Math.max(0,Math.min(99,parseInt(val,10)||0));
   const [ri,gi,side]=key.split(':');const r=S.rounds[+ri];if(!r)return;const g=r.games[+gi];if(!g)return;
+  const was=winSide(g),open=openGames().some(o=>o.g===g);
   g['s'+side]=v;save();
+  if(!was&&open&&winSide(g))gameFinished(g);
 }
-function posGet(r,pos){const m=pos.split(':');return m[0]==='s'?r.sit[+m[1]]:r.games[+m[1]][m[2]][+m[3]]}
-function posSet(r,pos,v){const m=pos.split(':');if(m[0]==='s')r.sit[+m[1]]=v;else r.games[+m[1]][m[2]][+m[3]]=v}
-function posGame(r,pos){const m=pos.split(':');return m[0]==='g'?r.games[+m[1]]:null}
+function posGet(r,pos){const m=pos.split(':');if(m[0]==='w')return m[1];if(m[0]==='f')return S.rounds[+m[1]].games[+m[2]][m[3]][+m[4]];return m[0]==='s'?r.sit[+m[1]]:r.games[+m[1]][m[2]][+m[3]]}
+function posSet(r,pos,v){const m=pos.split(':');if(m[0]==='w')return;if(m[0]==='f'){S.rounds[+m[1]].games[+m[2]][m[3]][+m[4]]=v;return}if(m[0]==='s')r.sit[+m[1]]=v;else r.games[+m[1]][m[2]][+m[3]]=v}
+function posGame(r,pos){const m=pos.split(':');if(m[0]==='f')return S.rounds[+m[1]].games[+m[2]];return m[0]==='g'?r.games[+m[1]]:null}
 function swapPick(pos){
   const r=lastRound();if(!r)return;
   if(!ui.swap){ui.swap=pos;return}
   if(ui.swap===pos){ui.swap=null;return}
+  if(pos[0]==='w'&&ui.swap[0]==='w'){ui.swap=pos;return}
   const g1=posGame(r,ui.swap),g2=posGame(r,pos);
   if([g1,g2].some(g=>g&&(g.sa!=null||g.sb!=null))&&!confirm('That game already has a score. Swap anyway?')){ui.swap=null;return}
   const x=posGet(r,ui.swap),y=posGet(r,pos);posSet(r,ui.swap,y);posSet(r,pos,x);
@@ -716,8 +785,8 @@ function courtLabel(g){return g.champ?'Championship · Court '+g.court:'Court '+
 
 /* score card used on the Play page (admin) */
 function scoreCard(r,ri,g,gi,editable){
-  const w=winSide(g),tie=g.sa!=null&&g.sb!=null&&g.sa===g.sb,latest=ri===S.rounds.length-1;
-  const chip=(side,i)=>{const pos=`g:${gi}:${side}:${i}`,on=ui.swap===pos;return latest&&editable?`<button class="pchip sm ${on?'on':''} ${ui.swap&&!on?'target':''}" data-action="swapPick" data-pos="${pos}">${esc(nm(g[side][i]))}</button>`:`<span>${esc(nm(g[side][i]))}</span>`};
+  const w=winSide(g),tie=g.sa!=null&&g.sb!=null&&g.sa===g.sb,latest=flow()||ri===S.rounds.length-1;
+  const chip=(side,i)=>{const pos=flow()?`f:${ri}:${gi}:${side}:${i}`:`g:${gi}:${side}:${i}`,on=ui.swap===pos;return latest&&editable?`<button class="pchip sm ${on?'on':''} ${ui.swap&&!on?'target':''}" data-action="swapPick" data-pos="${pos}">${esc(nm(g[side][i]))}</button>`:`<span>${esc(nm(g[side][i]))}</span>`};
   const row=side=>`<div class="mrow ${w===side?'win':''}"><span class="tn"><span class="pchips tight">${chip(side,0)}${chip(side,1)}</span></span><input class="score" type="number" inputmode="numeric" min="0" max="99" data-score="${ri}:${gi}:${side}" value="${g['s'+side]??''}" aria-label="Score for ${esc(pair(g[side]))}"></div>`;
   const rep=reportFor(r,g),showRep=rep&&!(g.sa===rep.sa&&g.sb===rep.sb);
   const repBar=showRep?`<div class="repbar"><span><b>${esc(rep.name)}</b> sent <b>${rep.sa}–${rep.sb}</b>${g.sa!=null||g.sb!=null?' (different from what\'s entered)':''}</span><button class="btn small primary" data-action="approveRep" data-ri="${ri}" data-gi="${gi}">Approve</button><button class="btn small" data-action="dismissRep" data-id="${esc(rep.id)}">Dismiss</button></div>`:'';
@@ -779,13 +848,13 @@ function vRegister(){
 }
 
 function vSetup(){
-  const e=S.event,n=active().length,cp=courtPlan(n),played=S.rounds.filter(r=>!r.final).length,cg=champGame();
+  const e=S.event,n=active().length,cp=courtPlan(n),played=flow()?(n?Math.min(...active().map(p=>gamesOf(p.id))):0):S.rounds.filter(r=>!r.final).length,cg=champGame();
   const target=parseInt(e.rounds)||7;
   const steps=[
     ['setup','Open registration and share the site link',cloud()&&e.regOpen,cloud()?(e.regOpen?'Registration is open':'Registration is closed'):'Needs Firebase (see README)'],
     ['players','Collect players',S.players.length>=4,`${S.players.length} players`],
     ['setup','Show courts and leaderboard to everyone',!!e.published,e.published?'Visible to players':'Hidden from players'],
-    ['play','Play the rounds',played>=target,`${played} of ${target} rounds`],
+    ['play',flow()?'Play the games':'Play the rounds',played>=target,flow()?`Everyone has at least ${played} of ${target} games`:`${played} of ${target} rounds`],
     ['play','Announce the top 3',!!e.finished,e.finished?'Winners are on the leaderboard':'Most total points wins']
   ];
   return `
@@ -811,7 +880,8 @@ function vSetup(){
   <section class="card"><h2>Format</h2><div class="grid2">
     <label>Courts<input type="number" min="1" max="12" data-bind="courts" value="${esc(e.courts)}"></label>
     <label>Minutes per game<input type="number" min="5" max="30" data-bind="minutes" value="${esc(e.minutes)}"></label>
-    <label>Rounds<input type="number" min="1" max="20" data-bind="rounds" value="${esc(e.rounds)}"></label>
+    <label class="check" style="grid-column:1/-1"><input type="checkbox" data-bind="flow" ${e.flow?'checked':''}> Make each court’s next game as soon as its score is in (untick to wait for the whole round)</label>
+    <label>${e.flow?'Games per player':'Rounds'}<input type="number" min="1" max="20" data-bind="rounds" value="${esc(e.rounds)}"></label>
     <label class="check" style="grid-column:1/-1"><input type="checkbox" data-bind="sitKids" ${e.sitKids?'checked':''}> Players sitting out watch the kids’ zone</label>
     ${e.sitKids?`<label>At least this many sit out each round to watch the kids<input type="number" min="0" max="20" data-bind="minSit" value="${esc(e.minSit)}"></label>`:''}
   </div><p class="muted" style="margin:10px 0 0">${n?`${n} playing → ${cp.courts} court${cp.courts===1?'':'s'} in use${cp.sit?`, ${cp.sit} sit${cp.sit===1?'s':''} out each round (it rotates)`:', nobody sits out'}. ${S.players.some(p=>p.helper)?`${S.players.filter(p=>p.helper).length} signed up to help with the kids instead of playing. `:''}Over ${target} rounds, each player gets about ${Math.round(target*cp.playing/Math.max(1,n)*10)/10} games. `:''}${target} rounds ≈ ${target*step()} min of play.</p></section>
@@ -853,6 +923,7 @@ function vPlayers(){
 
 function vPlay(){
   const r=lastRound(),ri=S.rounds.length-1,target=parseInt(S.event.rounds)||7,n=active().length,cp=courtPlan(n);
+  if(flow()&&r)return vPlayFlow();
   const regular=S.rounds.filter(x=>!x.final).length,cg=champGame();
   let head;
   if(!r){
@@ -880,10 +951,51 @@ function vPlay(){
   return head+body;
 }
 
+function vPlayFlow(){
+  const op=openGames(),w=waiting(),free=freeCourts(),fin=!!S.event.finished,t=target(),pend=pendingReports();
+  const need=active().filter(p=>gamesOf(p.id)<t).length;
+  let msg='When you enter or approve a score, that court gets its next game right away. The longest wait plays first, and new players go to the front of the line.',btn='';
+  if(fin)btn='<button class="btn primary" data-tab="board">See the winners</button><button class="btn" data-action="unfinish">Undo finish</button>';
+  else{
+    if(free.length&&w.length>=4){
+      const x=pickGame();
+      if(x.why==='mix')msg=`Court ${free[0]} is waiting for another court to finish, so people get new partners. You can also start it now.`;
+      else if(x.why==='done')msg=need?`${need} player${need===1?' still needs':'s still need'} a game to reach ${t}. Make one more, or finish.`:`Everyone has played ${t} games. Finish, or keep playing.`;
+      else msg=`Court ${free[0]} is free.`;
+      btn='<button class="btn primary big" data-action="nextGame">Make the next game</button>';
+    }
+    btn+=`<button class="btn ${!op.length&&!need?'accent':''}" data-action="finish">Finish and announce top 3</button>`;
+  }
+  const swapBar=ui.swap?`<section class="card swapcard active"><div class="spread"><span><b>${esc(nm(posGet(null,ui.swap)))}</b> selected. Tap who to swap with.</span><button class="btn small" data-action="swapCancel">Cancel</button></div></section>`:'';
+  const chip=x=>{const pos='w:'+x.id,on=ui.swap===pos;return `<button class="pchip ${on?'on':''} ${ui.swap&&!on?'target':''}" data-action="swapPick" data-pos="${pos}">${esc(nm(x.id))} <small>${x.n?x.n+(x.n===1?' game':' games'):'new'}</small></button>`};
+  const cur=new Set(op.map(o=>o.g)),past=[];
+  S.rounds.forEach((r,ri)=>r.games.forEach((g,gi)=>{if(!cur.has(g))past.push({r,ri,g,gi})}));
+  past.sort((x,y)=>(y.g.t||y.ri)-(x.g.t||x.ri));
+  return `<section class="card"><div class="spread"><h2 style="margin:0">Games</h2><span class="pill ${op.length?'ok':''}">${op.length} on court</span></div><p class="muted" style="margin:8px 0 0">${msg}</p>
+    ${pend?`<p style="margin:8px 0 0"><span class="pill you">${pend} score${pend===1?'':'s'} waiting for you</span></p>`:''}
+    ${S.event.selfScore&&repStatus==='blocked'?'<div class="banner" style="margin-top:10px">Players can’t send scores yet. Publish the latest Firebase rules to turn it on, or untick it in Setup.</div>':''}
+    <div class="row" style="margin-top:12px">${btn}</div></section>${swapBar}
+    <div class="matches">${op.map(o=>`<div>${scoreCard(o.r,o.ri,o.g,o.gi,!fin)}${fin?'':`<div class="row" style="margin-top:6px;justify-content:flex-end"><button class="btn small" data-action="delGame" data-ri="${o.ri}" data-gi="${o.gi}">Remove game</button></div>`}</div>`).join('')}</div>
+    <section class="card" style="margin-top:16px"><h3 style="margin-bottom:8px">Up next, in order</h3>${w.length?`<div class="pchips">${w.map(chip).join('')}</div>`:'<p class="muted" style="margin:0">Everyone is on a court.</p>'}<p class="muted" style="margin:10px 0 0;font-size:13px">To change a game, tap a name on a court, then the name to swap in.</p></section>
+    ${past.length?`<h3 style="margin:18px 0 8px">Earlier games</h3>`+past.map(o=>`<details class="card past"><summary><b>${roundName(o.r)} · Court ${o.g.court}</b><span class="pill ${winSide(o.g)?'ok':'warn'}">${winSide(o.g)?o.g.sa+'–'+o.g.sb:'Missing score'}</span></summary><div class="matches" style="margin-top:12px">${scoreCard(o.r,o.ri,o.g,o.gi,false)}</div></details>`).join(''):''}`;
+}
+const gamesOf = id => S.rounds.reduce((t,r)=>t+r.games.filter(g=>g.a.concat(g.b).includes(id)).length,0);
+
+function vLiveFlow(){
+  const op=openGames(),w=waiting(),mine=new Set(myPlayerIds()),fin=!!S.event.finished;
+  let banner='';
+  if(fin)banner=`<div class="banner ok">That's a wrap! The top 3 are on the <b>Ranks</b> page.</div>`;
+  else [...mine].forEach(id=>{const o=op.find(x=>x.g.a.concat(x.g.b).includes(id)),g=o&&o.g,who=mine.size>1?esc(nm(id))+' · ':'';
+    if(g){const sd=g.a.includes(id)?'a':'b';banner+=`<div class="nextup"><small>${who}Go to court ${g.court}</small><b>With ${esc(nm(g[sd].find(x=>x!==id)))}</b><span>vs ${esc(pair(g[sd==='a'?'b':'a']))}</span>${S.event.selfScore?'<div><button class="btn small" data-tab="mine">Enter your score</button></div>':''}</div>`}
+    else{const i=w.findIndex(x=>x.id===id);if(i>=0)banner+=`<div class="banner">${who}${i<4?'You’re up soon. Stay close!':`Number ${i+1} in line.`} Games start as soon as a court finishes.</div>`}});
+  return `${banner}<section class="card"><div class="spread" style="margin-bottom:12px"><h2 style="margin:0">On the courts</h2><span class="pill">${op.length} playing</span></div>${op.length?`<div class="courts">${op.map(o=>courtCard(o.g,mine)).join('')}</div>`:'<p class="muted" style="margin:0">No games right now.</p>'}${w.length&&!fin?`<p class="muted" style="margin:14px 0 0"><b>Up next, in order:</b> ${w.map(x=>esc(nm(x.id))).join(', ')}</p>`:''}</section>`;
+}
+
 function vLive(){
   if(!canSeeBoard())return notPosted();
   const r=lastRound(),mine=new Set(myPlayerIds());
   if(!r)return '<section class="card empty">The first round starts soon. Check back here for your court.</section>';
+  if(flow())return vLiveFlow();
   const myG=r.games.find(g=>g.a.concat(g.b).some(id=>mine.has(id)));
   const mySit=(r.sit||[]).filter(id=>mine.has(id));
   let banner='';
@@ -914,15 +1026,18 @@ function vMine(){
     const s=st[id],rank=rk.findIndex(x=>x.id===id)+1;
     let now='';
     if(r&&S.event.finished)now=`<div class="banner ok">${ids.length>1?esc(nm(id))+': ':''}That's a wrap! ${s.GP?`You finished #${rank} with ${s.PF} points.`:''} Thanks for playing.</div>`;
+    else if(r&&flow()){const o=openGames().find(x=>x.g.a.concat(x.g.b).includes(id)),who=ids.length>1?esc(nm(id)):'';
+      if(o){const g=o.g,side=g.a.includes(id)?'a':'b';now=`<div class="nextup"><small>${who?who+' · ':''}Go to court ${g.court}</small><b>With ${esc(nm(g[side].find(x=>x!==id)))}</b><span>vs ${esc(pair(g[side==='a'?'b':'a']))}</span></div>`+scoreForm(o.r,g,new Set(ids))}
+      else{const i=waiting().findIndex(x=>x.id===id);if(i>=0)now=`<div class="banner ok">${who?who+': ':''}${i<4?'You’re up soon. Stay close!':`Number ${i+1} in line.`} Games start as soon as a court finishes.</div>`}}
     else if(r){const g=r.games.find(g=>g.a.includes(id)||g.b.includes(id));
       if(g&&!winSide(g)){const side=g.a.includes(id)?'a':'b',pt=g[side].find(x=>x!==id),op=g[side==='a'?'b':'a'];now=`<div class="nextup"><small>${ids.length>1?esc(nm(id))+' · ':''}${r.final?'Championship round':'Round '+r.n} · go to court ${g.court}</small><b>With ${esc(nm(pt))}</b><span>vs ${esc(pair(op))}</span></div>`+scoreForm(r,g,new Set(ids))}
       else if((r.sit||[]).includes(id))now=`<div class="banner">${ids.length>1?esc(nm(id))+': ':''}${S.event.sitKids?'Sitting out this round to watch the kids’ zone':'Sitting out this round'}. You're in next round.</div>`;
       else if(g)now=`<div class="banner ok">${ids.length>1?esc(nm(id))+': ':''}Game done. Next round starts soon.</div>`;}
-    const hist=[];
-    S.rounds.forEach(x=>{x.games.forEach(g=>{if(!g.a.includes(id)&&!g.b.includes(id))return;const side=g.a.includes(id)?'a':'b',pt=g[side].find(y=>y!==id),op=g[side==='a'?'b':'a'],w=winSide(g);
+    const hist=[];let gn=0;
+    S.rounds.forEach(x=>{x.games.forEach(g=>{if(!g.a.includes(id)&&!g.b.includes(id))return;gn++;const side=g.a.includes(id)?'a':'b',pt=g[side].find(y=>y!==id),op=g[side==='a'?'b':'a'],w=winSide(g);
       const st2=w?`<span class="pill ${w===side?'ok':''}">${w===side?'Won':'Lost'} ${g['s'+side]}–${g['s'+(side==='a'?'b':'a')]}</span>`:'<span class="pill you">Playing</span>';
-      hist.push(`<div class="grow ${w?'':'now'}"><div class="rd"><b>${g.champ?'Championship':x.final?'Final round':'Round '+x.n}</b><small>Court ${g.court}</small></div><div class="opp">with <b>${esc(nm(pt))}</b><small>vs ${esc(pair(op))}</small></div>${st2}</div>`)});
-      if((x.sit||[]).includes(id))hist.push(`<div class="grow"><div class="rd"><b>Round ${x.n}</b><small>—</small></div><div class="opp muted">${S.event.sitKids?'Sat out · kids’ zone':'Sat out'}</div><span></span></div>`)});
+      hist.push(`<div class="grow ${w?'':'now'}"><div class="rd"><b>${g.champ?'Championship':x.final?'Final round':flow()?'Game '+gn:'Round '+x.n}</b><small>Court ${g.court}</small></div><div class="opp">with <b>${esc(nm(pt))}</b><small>vs ${esc(pair(op))}</small></div>${st2}</div>`)});
+      if(!flow()&&(x.sit||[]).includes(id))hist.push(`<div class="grow"><div class="rd"><b>Round ${x.n}</b><small>—</small></div><div class="opp muted">${S.event.sitKids?'Sat out · kids’ zone':'Sat out'}</div><span></span></div>`)});
     return `${now}<section class="card"><div class="spread"><div><h2 style="margin:0">${esc(nm(id))}</h2><small>${s.GP?`${s.W}–${s.L} · ${s.PF-s.PA>0?'+':''}${s.PF-s.PA} points`:'No games yet'}</small></div>${s.GP?`<span class="pill you">#${rank} of ${rk.filter(x=>x.GP>0).length}</span>`:''}</div><div class="glist" style="margin-top:14px">${hist.reverse().join('')||'<div class="empty">Your first game will show up here.</div>'}</div></section>`;
   }).join('');
   return blocks+`<button class="btn" style="width:100%" data-tab="board">See the leaderboard</button>`;
@@ -1035,7 +1150,9 @@ document.addEventListener('click',async e=>{
     case 'delPlayer':{const p=P(id);if(S.rounds.some(r=>r.games.some(g=>g.a.concat(g.b).includes(id)))&&!confirm(`Remove ${p.name}? Their past games stay on the record. To just stop scheduling them, untick Playing instead.`))return;S.players=S.players.filter(x=>x.id!==id);rebuildBring();save();break}
     case 'delReg':{const r=regs.find(x=>x.id===id);if(!confirm(`Remove ${r?r.name:'this'} registration? They can register again while sign-ups are open.`))return;try{await BE.deleteReg(id);Promise.resolve(BE.deleteBringing(id)).catch(()=>{})}catch(err){toast('Could not remove: '+(err.code||err.message))}return}
     case 'newRound':{const r=lastRound();if(r&&!roundDone(r)&&!confirm('This round is missing scores. Start the next round anyway?'))return;if(newRound(false))toast(`Round ${lastRound().n} is set`);break}
-    case 'finish':{const r=lastRound();if(r&&!roundDone(r)&&!confirm('This round is missing scores. Finish anyway?'))return;if(!confirm('Finish the event and show the top 3 on the leaderboard?'))return;S.event.finished=true;save(true);toast('Winners announced');go('board');return}
+    case 'nextGame':fillCourts(true);break;
+    case 'delGame':{const ri=+a.dataset.ri,r=S.rounds[ri],g=r&&r.games[+a.dataset.gi];if(!g||!confirm(`Remove this game on court ${g.court}? Those players go back in line.`))return;r.games.splice(+a.dataset.gi,1);if(!r.games.length)S.rounds.splice(ri,1);ui.swap=null;save(true);break}
+    case 'finish':{const r=lastRound();if(r&&(flow()?openGames().length:!roundDone(r))&&!confirm(flow()?'Some games are still being played. Finish anyway?':'This round is missing scores. Finish anyway?'))return;if(!confirm('Finish the event and show the top 3 on the leaderboard?'))return;S.event.finished=true;save(true);toast('Winners announced');go('board');return}
     case 'unfinish':S.event.finished=false;save(true);break;
     case 'champRound':{const r=lastRound();if(r&&!roundDone(r)&&!confirm('This round is missing scores. Start the championship anyway?'))return;if(!confirm('Start the championship? The top 4 play #1 & #4 vs #2 & #3. Everyone else plays one more game.'))return;if(newRound(true))toast('Championship game is set');break}
     case 'reshuffle':{const r=lastRound();if(!r)return;S.rounds.pop();if(!newRound(!!r.final))S.rounds.push(r);else toast('Reshuffled');break}
@@ -1067,7 +1184,7 @@ document.addEventListener('click',async e=>{
         ui.regEdit=null;toast('Saved')}
       catch(err){console.error(err);toast('Could not save: '+(err.code||err.message))}
       ui.busy=false;break}
-    case 'approveRep':{const r=S.rounds[+a.dataset.ri],g=r&&r.games[+a.dataset.gi],rep=r&&g&&reportFor(r,g);if(!rep)return;g.sa=rep.sa;g.sb=rep.sb;save(true);Promise.resolve(BE.deleteReport(rep.id)).catch(()=>{});toast(`Court ${g.court}: ${rep.sa}–${rep.sb} saved`);break}
+    case 'approveRep':{const r=S.rounds[+a.dataset.ri],g=r&&r.games[+a.dataset.gi],rep=r&&g&&reportFor(r,g);if(!rep)return;{const was=winSide(g),open=openGames().some(o=>o.g===g);g.sa=rep.sa;g.sb=rep.sb;save(true);toast(`Court ${g.court}: ${rep.sa}–${rep.sb} saved`);if(!was&&open&&winSide(g))gameFinished(g)}Promise.resolve(BE.deleteReport(rep.id)).catch(()=>{});break}
     case 'dismissRep':Promise.resolve(BE.deleteReport(id)).catch(()=>{});reports=reports.filter(x=>x.id!==id);break;
     case 'swapCancel':ui.swap=null;break;
     case 'export':{const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download=(S.event.name||'pickleball').replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'-backup.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);return}
@@ -1128,7 +1245,7 @@ document.addEventListener('change',e=>{
     return;
   }
   if(d.prize!=null){S.event.prizes[d.prize]=el.value;save();return}
-  if(d.here!=null){const p=P(d.here);if(p)p.out=!el.checked;save();render();return}
+  if(d.here!=null){const p=P(d.here);if(p)p.out=!el.checked;save();if(el.checked)fillCourts();render();return}
   if(d.pname!=null){const p=P(d.pname);if(p)p.name=el.value.trim()||p.name;rebuildBring();save();render();return}
   if(d.pskill!=null){const p=P(d.pskill);if(p)p.skill=Number(el.value)||0;save();return}
   if(d.pgroup!=null){const p=P(d.pgroup);if(p)p.group=el.value.trim();save();return}
